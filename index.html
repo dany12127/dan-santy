@@ -1,0 +1,337 @@
+```html
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Daniel ❤️ Santy</title>
+
+<script src="https://www.gstatic.com/firebasejs/9.6.10/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.6.10/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.6.10/firebase-storage-compat.js"></script>
+
+<style>
+
+body{
+margin:0;
+font-family:Segoe UI;
+background:#0f172a;
+color:white;
+text-align:center;
+overflow-x:hidden;
+}
+
+h1{
+margin-top:30px;
+}
+
+.section{
+background:#1e293b;
+margin:30px auto;
+padding:25px;
+border-radius:20px;
+width:90%;
+max-width:1000px;
+}
+
+.gallery{
+display:grid;
+grid-template-columns:repeat(auto-fit,minmax(200px,1fr));
+gap:15px;
+}
+
+img,video{
+width:100%;
+border-radius:10px;
+}
+
+input,textarea,button{
+padding:10px;
+margin:10px;
+border-radius:10px;
+border:none;
+}
+
+button{
+background:#ff4d88;
+color:white;
+cursor:pointer;
+}
+
+.message{
+background:#334155;
+padding:10px;
+margin:10px;
+border-radius:10px;
+text-align:left;
+}
+
+/* estrellas */
+
+.star{
+position:fixed;
+width:3px;
+height:3px;
+background:white;
+border-radius:50%;
+animation:move linear infinite;
+}
+
+@keyframes move{
+from{transform:translateY(0);}
+to{transform:translateY(100vh);}
+}
+
+/* corazones */
+
+.heart{
+position:fixed;
+font-size:20px;
+animation:heart 2s linear;
+}
+
+@keyframes heart{
+0%{transform:translateY(0);opacity:1;}
+100%{transform:translateY(-200px);opacity:0;}
+}
+
+.login{
+height:100vh;
+display:flex;
+flex-direction:column;
+justify-content:center;
+align-items:center;
+}
+
+</style>
+</head>
+
+<body>
+
+<div id="login" class="login">
+
+<h2>🔒 Página privada</h2>
+
+<p>Pista: nombre de nuestra mascota</p>
+
+<input type="password" id="pass">
+
+<button onclick="entrar()">Entrar</button>
+
+</div>
+
+<div id="app" style="display:none;">
+
+<h1>Daniel ❤️ Santy</h1>
+
+<p>Llevamos <span id="dias"></span> días juntos 💕</p>
+
+<div class="section">
+
+<h2>📸 Fotos</h2>
+
+<input type="file" id="fotoInput">
+
+<div class="gallery" id="fotoGallery"></div>
+
+</div>
+
+<div class="section">
+
+<h2>🎥 Videos</h2>
+
+<input type="file" id="videoInput">
+
+<div class="gallery" id="videoGallery"></div>
+
+</div>
+
+<div class="section">
+
+<h2>💬 Chat</h2>
+
+<input type="text" id="nombre" placeholder="Daniel o Santy">
+
+<br>
+
+<textarea id="mensaje"></textarea>
+
+<br>
+
+<button onclick="enviarMensaje()">Enviar</button>
+
+<div id="chat"></div>
+
+</div>
+
+</div>
+
+<script>
+
+/* contraseña */
+
+function entrar(){
+if(document.getElementById("pass").value==="TIEL"){
+login.style.display="none"
+app.style.display="block"
+}
+}
+
+/* contador */
+
+const inicio=new Date("2026-03-02")
+const hoy=new Date()
+const dias=Math.floor((hoy-inicio)/(1000*60*60*24))
+document.getElementById("dias").textContent=dias
+
+/* estrellas */
+
+for(let i=0;i<120;i++){
+let star=document.createElement("div")
+star.className="star"
+star.style.left=Math.random()*100+"%"
+star.style.top=Math.random()*100+"%"
+star.style.animationDuration=(5+Math.random()*10)+"s"
+document.body.appendChild(star)
+}
+
+/* corazones */
+
+function corazones(){
+for(let i=0;i<10;i++){
+let h=document.createElement("div")
+h.className="heart"
+h.innerHTML="❤️"
+h.style.left=Math.random()*100+"%"
+h.style.bottom="0"
+document.body.appendChild(h)
+setTimeout(()=>h.remove(),2000)
+}
+}
+
+/* firebase */
+
+const firebaseConfig={
+apiKey:"AQUI_TU_API",
+authDomain:"AQUI_TU_DOMINIO",
+projectId:"AQUI_TU_ID",
+storageBucket:"AQUI_TU_BUCKET",
+appId:"AQUI_TU_APP"
+}
+
+firebase.initializeApp(firebaseConfig)
+
+const db=firebase.firestore()
+const storage=firebase.storage()
+
+/* subir foto */
+
+fotoInput.onchange=async e=>{
+
+const file=e.target.files[0]
+
+const ref=storage.ref("fotos/"+Date.now()+file.name)
+
+await ref.put(file)
+
+const url=await ref.getDownloadURL()
+
+await db.collection("fotos").add({url})
+
+corazones()
+
+}
+
+/* subir video */
+
+videoInput.onchange=async e=>{
+
+const file=e.target.files[0]
+
+const ref=storage.ref("videos/"+Date.now()+file.name)
+
+await ref.put(file)
+
+const url=await ref.getDownloadURL()
+
+await db.collection("videos").add({url})
+
+corazones()
+
+}
+
+/* mostrar fotos */
+
+db.collection("fotos").onSnapshot(snapshot=>{
+
+fotoGallery.innerHTML=""
+
+snapshot.forEach(doc=>{
+
+let img=document.createElement("img")
+
+img.src=doc.data().url
+
+fotoGallery.appendChild(img)
+
+})
+
+})
+
+/* mostrar videos */
+
+db.collection("videos").onSnapshot(snapshot=>{
+
+videoGallery.innerHTML=""
+
+snapshot.forEach(doc=>{
+
+let video=document.createElement("video")
+
+video.src=doc.data().url
+
+video.controls=true
+
+videoGallery.appendChild(video)
+
+})
+
+})
+
+/* chat */
+
+function enviarMensaje(){
+
+const nombre=document.getElementById("nombre").value
+const mensaje=document.getElementById("mensaje").value
+
+db.collection("chat").add({nombre,mensaje})
+
+document.getElementById("mensaje").value=""
+
+corazones()
+
+}
+
+db.collection("chat").onSnapshot(snapshot=>{
+
+chat.innerHTML=""
+
+snapshot.forEach(doc=>{
+
+let div=document.createElement("div")
+
+div.className="message"
+
+div.innerHTML="<b>"+doc.data().nombre+":</b> "+doc.data().mensaje
+
+chat.appendChild(div)
+
+})
+
+})
+
+</script>
+
+</body>
+</html>
+```
